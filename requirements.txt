@@ -1,0 +1,26 @@
+# 核心依赖
+openai>=1.0.0
+langchain>=1.0.0
+langchain-core>=1.0.0
+langchain-openai>=1.0.0
+langchain-community>=0.2.0
+langchain-text-splitters>=1.0.0
+chromadb>=0.4.0
+sentence-transformers>=2.2.0
+PyPDF2>=3.0.0
+python-dotenv>=1.0.0
+flask>=2.3.0
+flask-cors>=4.0.0
+numpy>=1.24.0
+pandas>=2.0.0
+tiktoken>=0.5.0
+faiss-cpu>=1.7.4
+
+# 机器学习依赖
+torch>=2.0.0
+transformers>=4.30.0
+
+# 可选依赖 - 用于处理更多文档格式
+python-docx>=0.8.11  # Word文档支持
+beautifulsoup4>=4.11.0  # HTML文档支持
+lxml>=4.9.0  # XML解析支持

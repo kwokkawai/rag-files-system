@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}服务器错误 - GPT RAG 系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6 mx-auto text-center">
+        <div class="card">
+            <div class="card-body">
+                <i class="fas fa-exclamation-circle fa-5x text-danger mb-4"></i>
+                <h1 class="display-4">500</h1>
+                <h2 class="mb-4">服务器错误</h2>
+                <p class="lead mb-4">抱歉，服务器遇到了一个错误。</p>
+                <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-home me-2"></i>返回首页
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

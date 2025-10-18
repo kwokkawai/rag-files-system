@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}系统设置 - GPT RAG 系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-cog me-2"></i>系统设置
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="setupForm">
+                    <div class="mb-3">
+                        <label for="apiKey" class="form-label">
+                            <i class="fas fa-key me-1"></i>OpenAI API密钥
+                        </label>
+                        <input type="password" class="form-control" id="apiKey" required
+                               placeholder="请输入您的OpenAI API密钥">
+                        <div class="form-text">您的API密钥将用于访问OpenAI服务</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="documentsPath" class="form-label">
+                            <i class="fas fa-folder me-1"></i>文档路径
+                        </label>
+                        <input type="text" class="form-control" id="documentsPath" 
+                               value="./examples" placeholder="文档目录路径">
+                        <div class="form-text">包含要处理的文档的目录路径</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="forceRebuild">
+                            <label class="form-check-label" for="forceRebuild">
+                                重建向量数据库
+                            </label>
+                            <div class="form-text">清空现有数据并重新构建向量数据库</div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="setupBtn">
+                            <i class="fas fa-play me-1"></i>初始化系统
+                        </button>
+                    </div>
+                </form>
+
+                <!-- 进度指示器 -->
+                <div id="progressDiv" class="mt-3" style="display: none;">
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             role="progressbar" style="width: 100%"></div>
+                    </div>
+                    <p class="text-center mt-2">正在初始化系统，请稍候...</p>
+                </div>
+
+                <!-- 结果消息 -->
+                <div id="resultDiv" class="mt-3" style="display: none;">
+                    <div id="resultAlert" class="alert" role="alert"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统信息 -->
+        <div class="card mt-4" id="systemInfoCard" style="display: none;">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>系统信息
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="systemInfoContent"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#setupForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const apiKey = $('#apiKey').val();
+        const documentsPath = $('#documentsPath').val();
+        const forceRebuild = $('#forceRebuild').is(':checked');
+        
+        if (!apiKey) {
+            showAlert('请输入OpenAI API密钥', 'danger');
+            return;
+        }
+        
+        // 显示进度
+        $('#progressDiv').show();
+        $('#resultDiv').hide();
+        $('#setupBtn').prop('disabled', true);
+        
+        // 发送请求
+        $.ajax({
+            url: '{{ url_for("setup") }}',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                api_key: apiKey,
+                documents_path: documentsPath,
+                force_rebuild: forceRebuild
+            }),
+            success: function(response) {
+                $('#progressDiv').hide();
+                
+                if (response.success) {
+                    showAlert(response.message, 'success');
+                    $('#systemInfoCard').show();
+                    loadSystemInfo();
+                } else {
+                    showAlert(response.error, 'danger');
+                }
+            },
+            error: function(xhr) {
+                $('#progressDiv').hide();
+                const response = xhr.responseJSON;
+                showAlert(response ? response.error : '请求失败', 'danger');
+            },
+            complete: function() {
+                $('#setupBtn').prop('disabled', false);
+            }
+        });
+    });
+    
+    function showAlert(message, type) {
+        const alertDiv = $('#resultAlert');
+        alertDiv.removeClass('alert-success alert-danger alert-warning alert-info')
+                .addClass('alert-' + type)
+                .text(message);
+        $('#resultDiv').show();
+    }
+    
+    function loadSystemInfo() {
+        $.ajax({
+            url: '{{ url_for("api_system_info") }}',
+            method: 'GET',
+            success: function(response) {
+                if (response.error) {
+                    $('#systemInfoContent').html('<p class="text-danger">' + response.error + '</p>');
+                } else {
+                    let html = '<div class="row">';
+                    html += '<div class="col-md-6">';
+                    html += '<h6>基本信息</h6>';
+                    html += '<p><strong>初始化状态:</strong> ' + (response.is_initialized ? '✅ 已初始化' : '❌ 未初始化') + '</p>';
+                    html += '<p><strong>文档路径:</strong> ' + response.documents_path + '</p>';
+                    html += '<p><strong>OpenAI模型:</strong> ' + response.openai_model + '</p>';
+                    html += '</div>';
+                    html += '<div class="col-md-6">';
+                    html += '<h6>向量数据库</h6>';
+                    html += '<p><strong>文档数量:</strong> ' + (response.vector_store ? response.vector_store.document_count : 0) + '</p>';
+                    html += '<p><strong>嵌入模型:</strong> ' + (response.vector_store ? response.vector_store.embedding_model : 'N/A') + '</p>';
+                    html += '<p><strong>集合名称:</strong> ' + (response.vector_store ? response.vector_store.collection_name : 'N/A') + '</p>';
+                    html += '</div>';
+                    html += '</div>';
+                    
+                    if (response.settings) {
+                        html += '<hr><h6>系统设置</h6>';
+                        html += '<div class="row">';
+                        html += '<div class="col-md-6">';
+                        html += '<p><strong>块大小:</strong> ' + response.settings.chunk_size + '</p>';
+                        html += '<p><strong>重叠大小:</strong> ' + response.settings.chunk_overlap + '</p>';
+                        html += '</div>';
+                        html += '<div class="col-md-6">';
+                        html += '<p><strong>检索数量:</strong> ' + response.settings.top_k_results + '</p>';
+                        html += '<p><strong>温度:</strong> ' + response.settings.temperature + '</p>';
+                        html += '</div>';
+                        html += '</div>';
+                    }
+                    
+                    $('#systemInfoContent').html(html);
+                }
+            },
+            error: function() {
+                $('#systemInfoContent').html('<p class="text-danger">获取系统信息失败</p>');
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
